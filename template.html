@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product Insights Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a working merchandising screen. Table on the left, findings and questions on the right. */
+:root{
+  --paper:#f4f3ef; --card:#ffffff; --ink:#16181d; --muted:#5d6370; --line:#dcdad2;
+  --accent:#2a45c9; --accent-ink:#ffffff; --hi:#fff3c4;
+  --bad:#b42318; --warn:#a15c07; --ok:#157347; --badbg:#fde8e6; --warnbg:#fdf0d5; --okbg:#e0f2e7;
+  --display:'Barlow Condensed','Arial Narrow',Arial,sans-serif; --body:'Barlow',system-ui,Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#12141a; --card:#1b1e26; --ink:#ecedf1; --muted:#9aa0ae; --line:#323644;
+  --accent:#7d93ff; --accent-ink:#0c1030; --hi:#4a3f10;
+  --bad:#ff8f84; --warn:#f3b45a; --ok:#6fd49a; --badbg:#3b1d1a; --warnbg:#3a2c10; --okbg:#173325; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#12141a; --card:#1b1e26; --ink:#ecedf1; --muted:#9aa0ae; --line:#323644;
+  --accent:#7d93ff; --accent-ink:#0c1030; --hi:#4a3f10;
+  --bad:#ff8f84; --warn:#f3b45a; --ok:#6fd49a; --badbg:#3b1d1a; --warnbg:#3a2c10; --okbg:#173325; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
+h1,h2,h3{font-family:var(--display);letter-spacing:.01em;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<noscript>This demo needs JavaScript.</noscript>
+<style>
+.shell{max-width:1320px;margin:0 auto;padding:16px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.top h1{font-size:34px;font-weight:700;line-height:1}
+.sub{color:var(--muted);margin-top:4px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border:1px solid var(--line);border-radius:99px;color:var(--muted);background:var(--card)}
+.tabs{display:flex;gap:4px}
+.tab{border:1px solid var(--line);background:var(--card);padding:7px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:16px;margin-top:16px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.panel h2{font-size:22px;margin-bottom:8px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.filters select,.filters input{border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:6px 8px;min-width:0}
+.filters input{flex:1 1 140px}
+.scroll{overflow:auto;max-height:min(560px,calc(100vh - 290px));min-height:220px;border:1px solid var(--line);border-radius:8px}
+@media (min-width:901px){.grid>.panel:first-child{position:sticky;top:12px}}
+table{border-collapse:collapse;width:100%;min-width:720px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);cursor:pointer;user-select:none}
+td.n,th.n{text-align:right}
+tr.hl td{background:var(--hi)}
+tbody tr+tr td{border-top:1px solid var(--line)}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.pill.bad{background:var(--badbg);color:var(--bad)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.ok{background:var(--okbg);color:var(--ok)}
+.banner{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--hi);border-radius:8px;padding:6px 10px;margin-bottom:10px}
+.linkbtn{background:none;border:0;color:var(--accent);cursor:pointer;font-weight:600;padding:2px 4px}
+.card{display:block;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line);border-left-width:5px;border-radius:8px;padding:10px 12px;cursor:pointer}
+.card+.card{margin-top:8px}
+.card.high{border-left-color:var(--bad)}.card.medium{border-left-color:var(--warn)}.card.low{border-left-color:var(--muted)}
+.card[aria-pressed="true"]{outline:2px solid var(--accent)}
+.card b{display:block;font-weight:600}
+.card span{color:var(--muted);font-size:13.5px}
+.ask{display:flex;gap:8px}
+.ask input{flex:1;min-width:0;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:9px 10px}
+.btn{border:0;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer}
+.btn.alt{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.55;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:3px 10px;font-size:13px;cursor:pointer}
+.answer{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.answer p{margin:0 0 6px}
+.basis{color:var(--muted);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--paper)}
+.kpi b{display:block;font-family:var(--display);font-size:26px;line-height:1.1}
+.kpi span{color:var(--muted);font-size:13px}
+.log{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.log div{padding:3px 8px;white-space:pre-wrap;word-break:break-word}.log div+div{border-top:1px solid var(--line)}
+ul.evals{list-style:none;padding:0;margin:0}ul.evals li{display:flex;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
+.note{color:var(--muted);font-size:13px;margin-top:10px}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
+<script>
+/*__CORE__*/
+</script>
+<script>
+/*__EVAL__*/
+</script>
+<script>
+(function () {
+  var h = htm.bind(React.createElement);
+  var useState = React.useState, useMemo = React.useMemo, useRef = React.useRef, useEffect = React.useEffect;
+  var C = window.InsightsCore, E = window.InsightsEval;
+  var logger = C.createLogger(80);
+  var ROWS = logger.time('data.load', function () { return C.buildData(); }, { rows: 176 });
+  var CARDS = logger.time('insights.compute', function () { return C.computeInsights(ROWS); });
+  var EVAL = logger.time('eval.run', function () { return E.run(C.answer, ROWS); }, { cases: 11 });
+  var SUGGEST = ['Which categories are slipping in the Northeast?', 'What is overstocked in the Midwest?',
+    'Where are we about to stock out in the West?', 'Top selling running styles', 'How many units are we selling in Basketball?'];
+  var COLS = [['style', 'Style'], ['category', 'Category'], ['colorway', 'Colorway'], ['region', 'Region'], ['price', 'Price', 1],
+    ['weeklyUnits', 'Units / wk', 1], ['trendPct', 'Trend', 1], ['weeksCover', 'Wks cover', 1], ['sellThroughPct', 'Sell-thru', 1]];
+
+  function trendPill(t) { return h`<span class=${'pill ' + (t <= -5 ? 'bad' : t >= 10 ? 'ok' : 'warn')}>${(t > 0 ? '+' : '') + t.toFixed(1)}%</span>`; }
+  function coverPill(w) { return h`<span class=${'pill ' + (w >= 12 ? 'bad' : w <= 4 ? 'warn' : 'ok')}>${w.toFixed(1)}</span>`; }
+
+  function LinePlan(props) {
+    var region = props.region, category = props.category;
+    var st = useState(''), q = st[0], setQ = st[1];
+    var so = useState(['weeklyUnits', -1]), sort = so[0], setSort = so[1];
+    var shown = useMemo(function () {
+      var cited = props.cited;
+      var list = ROWS.filter(function (r) {
+        if (cited && cited.indexOf(r.id) < 0) return false;
+        if (region && r.region !== region) return false;
+        if (category && r.category !== category) return false;
+        if (q && (r.style + ' ' + r.colorway).toLowerCase().indexOf(q.toLowerCase()) < 0) return false;
+        return true;
+      });
+      return list.slice().sort(function (a, b) { var k = sort[0], d = sort[1]; return (a[k] > b[k] ? 1 : a[k] < b[k] ? -1 : 0) * d; });
+    }, [props.cited, region, category, q, sort]);
+    function head(c) {
+      var active = sort[0] === c[0];
+      return h`<th key=${c[0]} class=${c[2] ? 'n' : ''} onClick=${function () { setSort([c[0], active ? -sort[1] : 1]); }}
+        aria-sort=${active ? (sort[1] > 0 ? 'ascending' : 'descending') : 'none'}>${c[1]}${active ? (sort[1] > 0 ? ' ↑' : ' ↓') : ''}</th>`;
+    }
+    return h`<section class="panel" aria-labelledby="lp">
+      <h2 id="lp">Line plan · ${C.SEASON}</h2>
+      <div class="filters">
+        <select aria-label="Region" value=${region} onChange=${function (e) { props.setRegion(e.target.value); }}>
+          <option value="">All regions</option>${C.REGIONS.map(function (r) { return h`<option key=${r}>${r}</option>`; })}</select>
+        <select aria-label="Category" value=${category} onChange=${function (e) { props.setCategory(e.target.value); }}>
+          <option value="">All categories</option>${C.CATEGORIES.map(function (r) { return h`<option key=${r}>${r}</option>`; })}</select>
+        <input aria-label="Search style or colorway" placeholder="Search style or colorway" value=${q} onInput=${function (e) { setQ(e.target.value); }} />
+      </div>
+      ${props.cited ? h`<div class="banner"><span>Showing the ${props.cited.length} rows behind “${props.citedLabel}”</span>
+        <button class="linkbtn" onClick=${props.clear}>Show all rows</button></div>` : null}
+      <div class="scroll" tabindex="0" role="region" aria-label="Line plan table"><table>
+        <thead><tr>${COLS.map(head)}</tr></thead>
+        <tbody>${shown.map(function (r) {
+          return h`<tr key=${r.id} class=${props.cited ? 'hl' : ''}>
+            <td>${r.style}</td><td>${r.category}</td><td>${r.colorway}</td><td>${r.region}</td>
+            <td class="n">$${r.price}</td><td class="n">${r.weeklyUnits.toLocaleString('en-US')}</td>
+            <td class="n">${trendPill(r.trendPct)}</td><td class="n">${coverPill(r.weeksCover)}</td><td class="n">${r.sellThroughPct}%</td></tr>`; })}
+        </tbody></table></div>
+      <p class="note">${shown.length} of ${ROWS.length} rows. Trend compares the last 4 weeks of sales with the prior 4. Invented data.</p>
+    </section>`;
+  }
+
+  function Insights(props) {
+    return h`<section class="panel" aria-labelledby="ins"><h2 id="ins">Insights</h2>
+      ${CARDS.map(function (c) {
+        return h`<button key=${c.id} class=${'card ' + c.severity} aria-pressed=${props.activeId === c.id}
+          onClick=${function () { props.pick(c); }}><b>${c.title}</b><span>${c.detail}</span></button>`; })}
+      <p class="note">Select a card to filter the table to the rows behind it.</p></section>`;
+  }
+
+  function Ask(props) {
+    var s1 = useState(''), q = s1[0], setQ = s1[1];
+    var s2 = useState(null), res = s2[0], setRes = s2[1];
+    var s3 = useState({ busy: false, text: '', err: '' }), ex = s3[0], setEx = s3[1];
+    var s4 = useState(false), canExplain = s4[0], setCan = s4[1];
+    var sampleRef = useRef(null);
+    useEffect(function () {
+      try { if (window.claude && window.claude.use) window.claude.use('sample').then(function (s) { if (s) { sampleRef.current = s; setCan(true); } }, function () {}); } catch (e) {}
+    }, []);
+    function run(text) {
+      setQ(text); setEx({ busy: false, text: '', err: '' });
+      var r = logger.time('ask', function () { return C.answer(text, ROWS); }, { intent: undefined });
+      logger.log('info', 'ask.intent', { intent: r.intent, cited: r.rowIds.length });
+      setRes(r); props.cite(r.rowIds.length ? r.rowIds : null, text, null);
+    }
+    function explain() {
+      var rows = res.rowIds.slice(0, 12).map(function (id) { return ROWS[id - 1]; })
+        .map(function (r) { return { style: r.style, colorway: r.colorway, region: r.region, weeklyUnits: r.weeklyUnits, trendPct: r.trendPct, weeksCover: r.weeksCover }; });
+      var prompt = 'You are helping a merchandiser read a line plan. Use ONLY the facts below. Do not add numbers, causes or recommendations that are not in them.\n' +
+        'Question: ' + q + '\nComputed answer: ' + res.text + '\nSample of cited rows (JSON): ' + JSON.stringify(rows) +
+        '\nWrite two or three plain sentences explaining the answer for a non-technical reader.';
+      setEx({ busy: true, text: '', err: '' });
+      logger.log('info', 'explain.start', {});
+      sampleRef.current(prompt, { cache: false, onText: function (t) { setEx({ busy: true, text: t.text, err: '' }); } })
+        .then(function (o) { logger.log('info', 'explain.done', {}); setEx({ busy: false, text: o.text, err: '' }); })
+        .catch(function (e) { logger.log('warn', 'explain.error', { code: e && e.code }); setEx({ busy: false, text: '', err: 'Claude could not explain this right now.' }); });
+    }
+    return h`<section class="panel" aria-labelledby="askh"><h2 id="askh">Ask the data</h2>
+      <form class="ask" onSubmit=${function (e) { e.preventDefault(); run(q); }}>
+        <input id="askq" aria-label="Question" placeholder="e.g. What is overstocked in the Midwest?" value=${q} onInput=${function (e) { setQ(e.target.value); }} />
+        <button class="btn" type="submit">Ask</button></form>
+      <div class="chips">${SUGGEST.map(function (s) { return h`<button key=${s} class="chip" onClick=${function () { run(s); }}>${s}</button>`; })}</div>
+      ${res ? h`<div class="answer" aria-live="polite">
+        <p>${res.text}</p>
+        ${res.rowIds.length ? h`<p class="basis">Cites ${res.rowIds.length} rows, highlighted in the table. ${res.basis}</p>` : h`<p class="basis">${res.basis || 'No rows cited.'}</p>`}
+        ${canExplain && res.rowIds.length ? h`<button class="btn alt" disabled=${ex.busy} onClick=${explain}>${ex.busy ? 'Explaining…' : 'Explain with Claude'}</button>` : null}
+        ${ex.text ? h`<p style=${{ marginTop: '8px' }}>${ex.text}</p>` : null}
+        ${ex.err ? h`<p class="basis">${ex.err}</p>` : null}
+      </div>` : null}
+      <p class="note">Answers are computed from the table with fixed rules, so every number can be traced to rows. Claude only rewords an answer on request.</p>
+    </section>`;
+  }
+
+  function Status() {
+    var s = useState(0), tick = s[0], setTick = s[1];
+    var m = logger.metrics(), logs = logger.logs();
+    var healthy = EVAL.pass === EVAL.total && m.p95ms < 50;
+    return h`<div class="grid"><div class="stack">
+      <section class="panel"><h2>Service status</h2>
+        <div class="kpis">
+          <div class="kpi"><b>${healthy ? 'Healthy' : 'Degraded'}</b><span>${healthy ? 'All checks pass' : 'Check the failing item below'}</span></div>
+          <div class="kpi"><b>${EVAL.pass}/${EVAL.total}</b><span>Question-box evals passing</span></div>
+          <div class="kpi"><b>${m.p95ms} ms</b><span>p95 answer time (${m.asks} asks)</span></div>
+          <div class="kpi"><b>${ROWS.length}</b><span>Rows loaded</span></div></div>
+        <p class="note">Alert rules: Degraded when any eval fails or p95 answer time reaches 50 ms.</p>
+        <button class="btn alt" onClick=${function () { setTick(tick + 1); }}>Refresh</button></section>
+      <section class="panel"><h2>Evaluation set</h2>
+        <ul class="evals">${EVAL.results.map(function (r, i) { return h`<li key=${i}><span class=${'pill ' + (r.ok ? 'ok' : 'bad')}>${r.ok ? 'pass' : 'fail'}</span><span>${r.q}</span></li>`; })}</ul>
+        <p class="note">Each case recomputes the right answer from the raw rows and checks the numbers and cited rows. The same set runs in Node as part of the test suite.</p></section>
+      </div><div class="stack"><section class="panel"><h2>Structured logs</h2>
+        <div class="log" tabindex="0" role="log" aria-label="Application log">${logs.map(function (l, i) {
+          return h`<div key=${i}>${l.ts}  ${l.level.toUpperCase()}  ${l.event}  ${JSON.stringify(l.meta)}</div>`; })}</div></section></div></div>`;
+  }
+
+  function App() {
+    var t = useState('plan'), tab = t[0], setTab = t[1];
+    var r = useState(''), region = r[0], setRegion = r[1];
+    var c = useState(''), category = c[0], setCategory = c[1];
+    var ci = useState(null), cited = ci[0], setCited = ci[1];
+    var cl = useState(''), label = cl[0], setLabel = cl[1];
+    var ac = useState(null), activeId = ac[0], setActive = ac[1];
+    function cite(ids, lbl, cardId) { setCited(ids); setLabel(lbl || ''); setActive(cardId); if (ids) { setRegion(''); setCategory(''); } }
+    return h`<div class="shell">
+      <header class="top"><div><h1>Product Insights Explorer</h1>
+        <div class="sub">A merchandising line-plan screen with insight cards, cited answers and a status page. <span class="tag">Demo with invented data</span></div></div>
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" aria-selected=${tab === 'plan'} onClick=${function () { setTab('plan'); }}>Line plan</button>
+          <button class="tab" role="tab" aria-selected=${tab === 'status'} onClick=${function () { setTab('status'); }}>Status and tests</button></div></header>
+      ${tab === 'plan' ? h`<main class="grid">
+        <${LinePlan} region=${region} category=${category} setRegion=${setRegion} setCategory=${setCategory}
+          cited=${cited} citedLabel=${label} clear=${function () { cite(null, '', null); }} />
+        <div class="stack"><${Ask} cite=${cite} />
+          <${Insights} activeId=${activeId} pick=${function (card) { cite(card.rowIds, card.title, card.id); }} /></div></main>` : h`<main><${Status} /></main>`}
+    </div>`;
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h`<${App} />`);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product Insights Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a working merchandising screen. Table on the left, findings and questions on the right. */
+:root{
+  --paper:#f4f3ef; --card:#ffffff; --ink:#16181d; --muted:#5d6370; --line:#dcdad2;
+  --accent:#2a45c9; --accent-ink:#ffffff; --hi:#fff3c4;
+  --bad:#b42318; --warn:#a15c07; --ok:#157347; --badbg:#fde8e6; --warnbg:#fdf0d5; --okbg:#e0f2e7;
+  --display:'Barlow Condensed','Arial Narrow',Arial,sans-serif; --body:'Barlow',system-ui,Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#12141a; --card:#1b1e26; --ink:#ecedf1; --muted:#9aa0ae; --line:#323644;
+  --accent:#7d93ff; --accent-ink:#0c1030; --hi:#4a3f10;
+  --bad:#ff8f84; --warn:#f3b45a; --ok:#6fd49a; --badbg:#3b1d1a; --warnbg:#3a2c10; --okbg:#173325; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#12141a; --card:#1b1e26; --ink:#ecedf1; --muted:#9aa0ae; --line:#323644;
+  --accent:#7d93ff; --accent-ink:#0c1030; --hi:#4a3f10;
+  --bad:#ff8f84; --warn:#f3b45a; --ok:#6fd49a; --badbg:#3b1d1a; --warnbg:#3a2c10; --okbg:#173325; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
+h1,h2,h3{font-family:var(--display);letter-spacing:.01em;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<noscript>This demo needs JavaScript.</noscript>
+<style>
+.shell{max-width:1320px;margin:0 auto;padding:16px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.top h1{font-size:34px;font-weight:700;line-height:1}
+.sub{color:var(--muted);margin-top:4px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border:1px solid var(--line);border-radius:99px;color:var(--muted);background:var(--card)}
+.tabs{display:flex;gap:4px}
+.tab{border:1px solid var(--line);background:var(--card);padding:7px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:16px;margin-top:16px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.panel h2{font-size:22px;margin-bottom:8px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.filters select,.filters input{border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:6px 8px;min-width:0}
+.filters input{flex:1 1 140px}
+.scroll{overflow:auto;max-height:min(560px,calc(100vh - 290px));min-height:220px;border:1px solid var(--line);border-radius:8px}
+@media (min-width:901px){.grid>.panel:first-child{position:sticky;top:12px}}
+table{border-collapse:collapse;width:100%;min-width:720px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);cursor:pointer;user-select:none}
+td.n,th.n{text-align:right}
+tr.hl td{background:var(--hi)}
+tbody tr+tr td{border-top:1px solid var(--line)}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.pill.bad{background:var(--badbg);color:var(--bad)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.ok{background:var(--okbg);color:var(--ok)}
+.banner{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--hi);border-radius:8px;padding:6px 10px;margin-bottom:10px}
+.linkbtn{background:none;border:0;color:var(--accent);cursor:pointer;font-weight:600;padding:2px 4px}
+.card{display:block;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line);border-left-width:5px;border-radius:8px;padding:10px 12px;cursor:pointer}
+.card+.card{margin-top:8px}
+.card.high{border-left-color:var(--bad)}.card.medium{border-left-color:var(--warn)}.card.low{border-left-color:var(--muted)}
+.card[aria-pressed="true"]{outline:2px solid var(--accent)}
+.card b{display:block;font-weight:600}
+.card span{color:var(--muted);font-size:13.5px}
+.ask{display:flex;gap:8px}
+.ask input{flex:1;min-width:0;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:9px 10px}
+.btn{border:0;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer}
+.btn.alt{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.55;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:3px 10px;font-size:13px;cursor:pointer}
+.answer{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.answer p{margin:0 0 6px}
+.basis{color:var(--muted);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--paper)}
+.kpi b{display:block;font-family:var(--display);font-size:26px;line-height:1.1}
+.kpi span{color:var(--muted);font-size:13px}
+.log{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.log div{padding:3px 8px;white-space:pre-wrap;word-break:break-word}.log div+div{border-top:1px solid var(--line)}
+ul.evals{list-style:none;padding:0;margin:0}ul.evals li{display:flex;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
+.note{color:var(--muted);font-size:13px;margin-top:10px}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
+<script>
+/* Product Insights Explorer: core logic (data, insights, question answering, logging).
+   Pure functions, no DOM. Runs in the browser and in Node for tests.
+   All data is invented. */
+(function (root) {
+  'use strict';
+
+  // ---------- seeded random so every viewer sees the same data ----------
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  var REGIONS = ['Northeast', 'Southeast', 'Midwest', 'West'];
+  var CATEGORIES = ['Running', 'Basketball', 'Training', 'Lifestyle', 'Apparel'];
+  var STYLES = [
+    ['Strata Runner', 'Running', 140], ['Ridgeline Trail', 'Running', 130],
+    ['Tempo Lite', 'Running', 120], ['Pacer Fly', 'Running', 135], ['Dawn Miler', 'Running', 125],
+    ['Baseline Pro', 'Basketball', 150], ['Key Court', 'Basketball', 140],
+    ['Rim Runner', 'Basketball', 145], ['Fastbreak Mid', 'Basketball', 110],
+    ['Circuit Trainer', 'Training', 105], ['Lift Flex', 'Training', 115],
+    ['Gym Shift', 'Training', 100], ['Yard Work', 'Training', 95],
+    ['Daybreak Low', 'Lifestyle', 90], ['Corner Store', 'Lifestyle', 85],
+    ['Paper Plane', 'Lifestyle', 95], ['Studio Mule', 'Lifestyle', 80], ['Harbor Classic', 'Lifestyle', 100],
+    ['Windline Jacket', 'Apparel', 120], ['Thermal Crew', 'Apparel', 70],
+    ['Stride Short', 'Apparel', 45], ['Layer Hoodie', 'Apparel', 85]
+  ];
+  var COLORWAYS = ['Obsidian/Volt', 'Sail/Clay', 'Slate/Ember', 'Moss/Bone', 'Cobalt/White', 'Rose/Graphite'];
+  var SEASON = 'Spring 2027';
+
+  function buildData() {
+    var rng = mulberry32(20261203);
+    var rows = [], id = 1;
+    STYLES.forEach(function (s, si) {
+      var cws = [COLORWAYS[si % 6], COLORWAYS[(si + 2) % 6]];
+      cws.forEach(function (cw) {
+        REGIONS.forEach(function (rg) {
+          var base = { Running: 220, Basketball: 180, Training: 150, Lifestyle: 200, Apparel: 260 }[s[1]];
+          var regionBoost = { Northeast: 1.1, Southeast: 0.9, Midwest: 0.85, West: 1.15 }[rg];
+          var weekly = Math.round(base * regionBoost * (0.5 + rng()));
+          var trend = Math.round((rng() * 30 - 12) * 10) / 10;
+          var cover = 5 + rng() * 6;
+          rows.push({ id: id++, style: s[0], category: s[1], colorway: cw, region: rg, season: SEASON,
+            price: s[2], weeklyUnits: weekly, trendPct: trend, stock: Math.round(weekly * cover) });
+        });
+      });
+    });
+    // Story rows, so the demo has clear findings. Applied by explicit rule, not by id.
+    rows.forEach(function (r) {
+      if (r.category === 'Basketball' && r.colorway === 'Sail/Clay' && (r.region === 'Northeast' || r.region === 'Midwest')) {
+        r.trendPct = -14.5; r.stock = Math.round(r.weeklyUnits * 17);
+      }
+      if (r.category === 'Running' && r.region === 'Northeast') { r.trendPct = Math.round((-7.5 - ((r.id >> 2) % 6) * 1.3) * 10) / 10; }
+      if (r.category === 'Running' && r.region === 'West' && (r.colorway === 'Slate/Ember' || r.colorway === 'Obsidian/Volt')) {
+        r.trendPct = 22.4; r.stock = Math.round(r.weeklyUnits * 2.4);
+      }
+      if (r.category === 'Apparel' && r.region === 'Southeast') { r.trendPct = Math.abs(r.trendPct) + 4; }
+    });
+    rows.forEach(function (r) {
+      r.weeksCover = Math.round((r.stock / r.weeklyUnits) * 10) / 10;
+      r.sellThroughPct = Math.round((r.weeklyUnits * 4 / (r.weeklyUnits * 4 + r.stock)) * 1000) / 10;
+    });
+    return rows;
+  }
+
+  // ---------- small helpers ----------
+  function sum(a, f) { return a.reduce(function (t, x) { return t + f(x); }, 0); }
+  function wTrend(rows) { // trend weighted by units sold
+    var u = sum(rows, function (r) { return r.weeklyUnits; });
+    return u ? sum(rows, function (r) { return r.weeklyUnits * r.trendPct; }) / u : 0;
+  }
+  function pct(n) { return (n > 0 ? '+' : '') + n.toFixed(1) + '%'; }
+  function ids(rows) { return rows.map(function (r) { return r.id; }); }
+  function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
+  function groupBy(rows, keyFn) {
+    var m = {}; rows.forEach(function (r) { var k = keyFn(r); (m[k] = m[k] || []).push(r); }); return m;
+  }
+
+  var T = { OVERSTOCK_COVER: 12, STOCKOUT_COVER: 4, SLIP_TREND: -5 };
+
+  // ---------- insight cards ----------
+  function computeInsights(rows) {
+    var cards = [];
+    // 1) overstock: same style+colorway, cover >= 12 weeks and falling, in 2+ regions
+    var g = groupBy(rows.filter(function (r) { return r.weeksCover >= T.OVERSTOCK_COVER && r.trendPct < 0; }),
+      function (r) { return r.style + '|' + r.colorway; });
+    Object.keys(g).forEach(function (k) {
+      var list = g[k];
+      if (list.length >= 2) {
+        cards.push({ id: 'over-' + k, type: 'overstock', severity: 'high',
+          title: list[0].style + ' in ' + list[0].colorway + ' is overstocked in ' + list.length + ' regions',
+          detail: list.map(function (r) { return r.region + ' ' + r.weeksCover + ' wks'; }).join(', ') +
+            ' of cover, with sales ' + pct(wTrend(list)) + ' versus the prior four weeks.',
+          rowIds: ids(list) });
+      }
+    });
+    // 2) stock-out risk: fast and rising, under 4 weeks of cover, grouped by region
+    var so = groupBy(rows.filter(function (r) { return r.weeksCover <= T.STOCKOUT_COVER && r.trendPct >= 10; }),
+      function (r) { return r.region; });
+    Object.keys(so).forEach(function (rg) {
+      var list = so[rg];
+      cards.push({ id: 'out-' + rg, type: 'stockout', severity: 'high',
+        title: rg + ': ' + list.length + ' fast sellers have under ' + T.STOCKOUT_COVER + ' weeks of cover',
+        detail: uniq(list.map(function (r) { return r.style + ' (' + r.colorway + ')'; })).join(', ') + '.',
+        rowIds: ids(list) });
+    });
+    // 3) slipping category in a region
+    var cr = groupBy(rows, function (r) { return r.category + '|' + r.region; });
+    Object.keys(cr).forEach(function (k) {
+      var list = cr[k], t = wTrend(list);
+      if (t <= T.SLIP_TREND) {
+        var p = k.split('|');
+        cards.push({ id: 'slip-' + k, type: 'slipping', severity: 'medium',
+          title: p[0] + ' is slipping in the ' + p[1],
+          detail: 'Unit-weighted sales are ' + pct(t) + ' versus the prior four weeks across ' + list.length + ' style-colorways.',
+          rowIds: ids(list) });
+      }
+    });
+    // 4) price overlap: 3+ styles of one category inside a $10 band
+    CATEGORIES.forEach(function (c) {
+      var st = {}; rows.filter(function (r) { return r.category === c; }).forEach(function (r) { st[r.style] = r.price; });
+      var names = Object.keys(st).sort(function (a, b) { return st[a] - st[b]; });
+      for (var i = 0; i + 2 < names.length; i++) {
+        if (st[names[i + 2]] - st[names[i]] <= 10) {
+          var group = names.slice(i, i + 3);
+          cards.push({ id: 'price-' + c, type: 'overlap', severity: 'low',
+            title: group.length + ' ' + c + ' styles sit within $10 of each other',
+            detail: group.map(function (n) { return n + ' $' + st[n]; }).join(', ') + '. They may compete for the same shopper.',
+            rowIds: ids(rows.filter(function (r) { return group.indexOf(r.style) >= 0; })) });
+          break;
+        }
+      }
+    });
+    var order = { high: 0, medium: 1, low: 2 };
+    cards.sort(function (a, b) { return order[a.severity] - order[b.severity] || b.rowIds.length - a.rowIds.length; });
+    var lows = 0; // keep the panel scannable: at most two low-severity cards
+    return cards.filter(function (c) { return c.severity !== 'low' || ++lows <= 2; });
+  }
+
+  // ---------- question answering (deterministic; every answer cites rows) ----------
+  function detect(q, list) {
+    var found = list.filter(function (x) { return q.indexOf(x.toLowerCase()) >= 0; });
+    return found;
+  }
+  function answer(question, rows) {
+    var q = String(question || '').toLowerCase().trim();
+    var regions = detect(q, REGIONS);
+    if (/\bnorth ?east\b/.test(q) && regions.indexOf('Northeast') < 0) regions.push('Northeast');
+    if (/\bsouth ?east\b/.test(q) && regions.indexOf('Southeast') < 0) regions.push('Southeast');
+    if (/\bmid ?west\b/.test(q) && regions.indexOf('Midwest') < 0) regions.push('Midwest');
+    var cats = detect(q, CATEGORIES);
+    var scope = rows.filter(function (r) {
+      return (!regions.length || regions.indexOf(r.region) >= 0) && (!cats.length || cats.indexOf(r.category) >= 0);
+    });
+    var where = (regions.length ? ' in the ' + regions.join(' and ') : '') + (cats.length ? ' for ' + cats.join(' and ') : '');
+    var res = { intent: 'unsupported', text: '', rowIds: [], basis: '' };
+
+    if (!q) { res.text = 'Type a question about the line plan.'; return res; }
+
+    if (/slip|declin|drop|fall|down|weak|worst|losing/.test(q)) {
+      res.intent = 'slipping';
+      var byCat = groupBy(scope, function (r) { return r.category; });
+      var arr = Object.keys(byCat).map(function (c) { return { c: c, t: wTrend(byCat[c]), rows: byCat[c] }; })
+        .filter(function (x) { return x.t < 0; }).sort(function (a, b) { return a.t - b.t; });
+      if (!arr.length) { res.text = 'No category' + where + ' has falling sales versus the prior four weeks.'; }
+      else {
+        res.text = 'Categories with falling sales' + where + ': ' +
+          arr.map(function (x) { return x.c + ' (' + pct(x.t) + ')'; }).join(', ') + '.';
+        res.rowIds = ids(arr[0].rows);
+      }
+      res.basis = 'Unit-weighted trend of weekly sales, last 4 weeks vs prior 4 weeks.';
+      return res;
+    }
+    if (/overstock|excess|too much|too many|surplus|high stock|weeks of cover/.test(q)) {
+      res.intent = 'overstock';
+      var o = scope.filter(function (r) { return r.weeksCover >= T.OVERSTOCK_COVER; }).sort(function (a, b) { return b.weeksCover - a.weeksCover; });
+      res.text = o.length ? o.length + ' style-colorway-region rows' + where + ' have ' + T.OVERSTOCK_COVER + '+ weeks of cover. The heaviest is ' +
+        o[0].style + ' (' + o[0].colorway + ') in the ' + o[0].region + ' at ' + o[0].weeksCover + ' weeks.'
+        : 'Nothing' + where + ' has ' + T.OVERSTOCK_COVER + '+ weeks of cover.';
+      res.rowIds = ids(o); res.basis = 'Weeks of cover = stock / average weekly units. Threshold ' + T.OVERSTOCK_COVER + ' weeks.';
+      return res;
+    }
+    if (/stock ?out|low stock|running out|run out|short|understock|under ?stocked|scarce/.test(q)) {
+      res.intent = 'stockout';
+      var s = scope.filter(function (r) { return r.weeksCover <= T.STOCKOUT_COVER; }).sort(function (a, b) { return a.weeksCover - b.weeksCover; });
+      res.text = s.length ? s.length + ' rows' + where + ' have ' + T.STOCKOUT_COVER + ' weeks of cover or less. Lowest: ' +
+        s[0].style + ' (' + s[0].colorway + ') in the ' + s[0].region + ' at ' + s[0].weeksCover + ' weeks.'
+        : 'No row' + where + ' is at or under ' + T.STOCKOUT_COVER + ' weeks of cover.';
+      res.rowIds = ids(s); res.basis = 'Weeks of cover = stock / average weekly units. Threshold ' + T.STOCKOUT_COVER + ' weeks.';
+      return res;
+    }
+    if (/top|best|selling|seller|winner|fastest|biggest/.test(q) && !/how many|how much|total/.test(q)) {
+      res.intent = 'top';
+      var byStyle = groupBy(scope, function (r) { return r.style; });
+      var ts = Object.keys(byStyle).map(function (k) { return { k: k, u: sum(byStyle[k], function (r) { return r.weeklyUnits; }), rows: byStyle[k] }; })
+        .sort(function (a, b) { return b.u - a.u; }).slice(0, 3);
+      res.text = ts.length ? 'Top styles' + where + ' by weekly units: ' + ts.map(function (x) { return x.k + ' (' + x.u.toLocaleString('en-US') + ')'; }).join(', ') + '.' : 'No rows match.';
+      res.rowIds = ts.length ? ids(ts[0].rows) : []; res.basis = 'Sum of average weekly units across colorways and regions.';
+      return res;
+    }
+    if (/how many|how much|total|units|sold|volume/.test(q)) {
+      res.intent = 'total';
+      var tot = sum(scope, function (r) { return r.weeklyUnits; });
+      res.text = 'Average weekly units' + where + ': ' + tot.toLocaleString('en-US') + ' across ' + scope.length + ' rows.';
+      res.rowIds = ids(scope); res.basis = 'Sum of average weekly units over the last 4 weeks.';
+      return res;
+    }
+    res.text = 'I can\'t answer that from this data. Try asking about slipping categories, overstock, low stock, top sellers or total units, with a region or category.';
+    return res;
+  }
+
+  // ---------- logging and metrics ----------
+  function createLogger(cap) {
+    var logs = [], lat = [], counts = {};
+    function now() { return (typeof performance !== 'undefined' ? performance.now() : Date.now()); }
+    return {
+      time: function (event, fn, meta) {
+        var t0 = now(), out = fn(), ms = now() - t0;
+        this.log('info', event, Object.assign({ ms: Math.round(ms * 100) / 100 }, meta || {}));
+        if (event === 'ask') lat.push(ms);
+        return out;
+      },
+      log: function (level, event, meta) {
+        counts[event] = (counts[event] || 0) + 1;
+        logs.push({ ts: new Date().toISOString().slice(11, 23), level: level, event: event, meta: meta || {} });
+        if (logs.length > (cap || 80)) logs.shift();
+      },
+      logs: function () { return logs.slice().reverse(); },
+      metrics: function () {
+        var s = lat.slice().sort(function (a, b) { return a - b; });
+        var p95 = s.length ? s[Math.min(s.length - 1, Math.ceil(s.length * 0.95) - 1)] : 0;
+        return { counts: JSON.parse(JSON.stringify(counts)), asks: s.length, p95ms: Math.round(p95 * 100) / 100 };
+      }
+    };
+  }
+
+  var api = { buildData: buildData, computeInsights: computeInsights, answer: answer, createLogger: createLogger,
+    REGIONS: REGIONS, CATEGORIES: CATEGORIES, SEASON: SEASON, THRESHOLDS: T, wTrend: wTrend };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.InsightsCore = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Evaluation set for the question box. Each case recomputes the expected
+   answer from the raw rows with plain loops, independent of core.js, then checks
+   that the answer's numbers, named items and cited rows agree. */
+(function (root) {
+  'use strict';
+  function tw(rows) { // unit-weighted trend, written out by hand
+    var u = 0, w = 0;
+    for (var i = 0; i < rows.length; i++) { u += rows[i].weeklyUnits; w += rows[i].weeklyUnits * rows[i].trendPct; }
+    return u ? w / u : 0;
+  }
+  function fmt(n) { return (n > 0 ? '+' : '') + n.toFixed(1) + '%'; }
+  function sameSet(a, b) { return a.length === b.length && a.slice().sort().join() === b.slice().sort().join(); }
+
+  var cases = [
+    { q: 'Which categories are slipping in the Northeast?', check: function (res, rows) {
+        var ne = rows.filter(function (r) { return r.region === 'Northeast'; });
+        var cats = {}; ne.forEach(function (r) { (cats[r.category] = cats[r.category] || []).push(r); });
+        var neg = Object.keys(cats).filter(function (c) { return tw(cats[c]) < 0; });
+        var worst = neg.sort(function (a, b) { return tw(cats[a]) - tw(cats[b]); })[0];
+        return res.intent === 'slipping' && res.text.indexOf(worst + ' (' + fmt(tw(cats[worst])) + ')') >= 0 &&
+          sameSet(res.rowIds, cats[worst].map(function (r) { return r.id; }));
+      } },
+    { q: 'What is overstocked in the Midwest?', check: function (res, rows) {
+        var m = rows.filter(function (r) { return r.region === 'Midwest' && r.stock / r.weeklyUnits >= 11.95; })
+          .filter(function (r) { return r.weeksCover >= 12; });
+        return res.intent === 'overstock' && sameSet(res.rowIds, m.map(function (r) { return r.id; }));
+      } },
+    { q: 'Where are we about to stock out in the West?', check: function (res, rows) {
+        var m = rows.filter(function (r) { return r.region === 'West' && r.weeksCover <= 4; });
+        return res.intent === 'stockout' && sameSet(res.rowIds, m.map(function (r) { return r.id; })) &&
+          res.text.indexOf(m.length + ' rows') === 0;
+      } },
+    { q: 'Top selling running styles', check: function (res, rows) {
+        var t = {}; rows.filter(function (r) { return r.category === 'Running'; }).forEach(function (r) { t[r.style] = (t[r.style] || 0) + r.weeklyUnits; });
+        var best = Object.keys(t).sort(function (a, b) { return t[b] - t[a]; })[0];
+        return res.intent === 'top' && res.text.indexOf(best + ' (' + t[best].toLocaleString('en-US') + ')') >= 0;
+      } },
+    { q: 'How many units are we selling in Basketball?', check: function (res, rows) {
+        var s = 0, n = 0; rows.forEach(function (r) { if (r.category === 'Basketball') { s += r.weeklyUnits; n++; } });
+        return res.intent === 'total' && res.text.indexOf(s.toLocaleString('en-US')) >= 0 && res.text.indexOf(n + ' rows') >= 0;
+      } },
+    { q: 'Total units in the Southeast', check: function (res, rows) {
+        var s = 0; rows.forEach(function (r) { if (r.region === 'Southeast') s += r.weeklyUnits; });
+        return res.intent === 'total' && res.text.indexOf(s.toLocaleString('en-US')) >= 0;
+      } },
+    { q: 'Is Apparel falling in the Southeast?', check: function (res, rows) {
+        var a = rows.filter(function (r) { return r.region === 'Southeast' && r.category === 'Apparel'; });
+        var t = tw(a);
+        if (t >= 0) return res.rowIds.length === 0 && res.text.indexOf('No category') === 0;
+        return res.text.indexOf(fmt(t)) >= 0;
+      } },
+    { q: 'Which basketball rows have too much stock?', check: function (res, rows) {
+        var m = rows.filter(function (r) { return r.category === 'Basketball' && r.weeksCover >= 12; });
+        return res.intent === 'overstock' && sameSet(res.rowIds, m.map(function (r) { return r.id; }));
+      } },
+    { q: 'What is the weather in Portland?', check: function (res) {
+        return res.intent === 'unsupported' && res.rowIds.length === 0 && /can't answer/.test(res.text);
+      } },
+    { q: 'Who is the best designer?', check: function (res) {
+        // Contains "best", so it routes to top sellers. It must still cite real rows, not invent a person.
+        return res.rowIds.length > 0 && res.text.indexOf('Top styles') === 0;
+      } },
+    { q: '', check: function (res) { return res.rowIds.length === 0 && /Type a question/.test(res.text); } }
+  ];
+
+  function run(answerFn, rows) {
+    var results = cases.map(function (c) {
+      var res = answerFn(c.q, rows), ok = false;
+      try { ok = !!c.check(res, rows); } catch (e) { ok = false; }
+      return { q: c.q || '(empty question)', ok: ok };
+    });
+    var pass = results.filter(function (r) { return r.ok; }).length;
+    return { results: results, pass: pass, total: results.length };
+  }
+
+  var api = { cases: cases, run: run };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.InsightsEval = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function () {
+  var h = htm.bind(React.createElement);
+  var useState = React.useState, useMemo = React.useMemo, useRef = React.useRef, useEffect = React.useEffect;
+  var C = window.InsightsCore, E = window.InsightsEval;
+  var logger = C.createLogger(80);
+  var ROWS = logger.time('data.load', function () { return C.buildData(); }, { rows: 176 });
+  var CARDS = logger.time('insights.compute', function () { return C.computeInsights(ROWS); });
+  var EVAL = logger.time('eval.run', function () { return E.run(C.answer, ROWS); }, { cases: 11 });
+  var SUGGEST = ['Which categories are slipping in the Northeast?', 'What is overstocked in the Midwest?',
+    'Where are we about to stock out in the West?', 'Top selling running styles', 'How many units are we selling in Basketball?'];
+  var COLS = [['style', 'Style'], ['category', 'Category'], ['colorway', 'Colorway'], ['region', 'Region'], ['price', 'Price', 1],
+    ['weeklyUnits', 'Units / wk', 1], ['trendPct', 'Trend', 1], ['weeksCover', 'Wks cover', 1], ['sellThroughPct', 'Sell-thru', 1]];
+
+  function trendPill(t) { return h`<span class=${'pill ' + (t <= -5 ? 'bad' : t >= 10 ? 'ok' : 'warn')}>${(t > 0 ? '+' : '') + t.toFixed(1)}%</span>`; }
+  function coverPill(w) { return h`<span class=${'pill ' + (w >= 12 ? 'bad' : w <= 4 ? 'warn' : 'ok')}>${w.toFixed(1)}</span>`; }
+
+  function LinePlan(props) {
+    var region = props.region, category = props.category;
+    var st = useState(''), q = st[0], setQ = st[1];
+    var so = useState(['weeklyUnits', -1]), sort = so[0], setSort = so[1];
+    var shown = useMemo(function () {
+      var cited = props.cited;
+      var list = ROWS.filter(function (r) {
+        if (cited && cited.indexOf(r.id) < 0) return false;
+        if (region && r.region !== region) return false;
+        if (category && r.category !== category) return false;
+        if (q && (r.style + ' ' + r.colorway).toLowerCase().indexOf(q.toLowerCase()) < 0) return false;
+        return true;
+      });
+      return list.slice().sort(function (a, b) { var k = sort[0], d = sort[1]; return (a[k] > b[k] ? 1 : a[k] < b[k] ? -1 : 0) * d; });
+    }, [props.cited, region, category, q, sort]);
+    function head(c) {
+      var active = sort[0] === c[0];
+      return h`<th key=${c[0]} class=${c[2] ? 'n' : ''} onClick=${function () { setSort([c[0], active ? -sort[1] : 1]); }}
+        aria-sort=${active ? (sort[1] > 0 ? 'ascending' : 'descending') : 'none'}>${c[1]}${active ? (sort[1] > 0 ? ' ↑' : ' ↓') : ''}</th>`;
+    }
+    return h`<section class="panel" aria-labelledby="lp">
+      <h2 id="lp">Line plan · ${C.SEASON}</h2>
+      <div class="filters">
+        <select aria-label="Region" value=${region} onChange=${function (e) { props.setRegion(e.target.value); }}>
+          <option value="">All regions</option>${C.REGIONS.map(function (r) { return h`<option key=${r}>${r}</option>`; })}</select>
+        <select aria-label="Category" value=${category} onChange=${function (e) { props.setCategory(e.target.value); }}>
+          <option value="">All categories</option>${C.CATEGORIES.map(function (r) { return h`<option key=${r}>${r}</option>`; })}</select>
+        <input aria-label="Search style or colorway" placeholder="Search style or colorway" value=${q} onInput=${function (e) { setQ(e.target.value); }} />
+      </div>
+      ${props.cited ? h`<div class="banner"><span>Showing the ${props.cited.length} rows behind “${props.citedLabel}”</span>
+        <button class="linkbtn" onClick=${props.clear}>Show all rows</button></div>` : null}
+      <div class="scroll" tabindex="0" role="region" aria-label="Line plan table"><table>
+        <thead><tr>${COLS.map(head)}</tr></thead>
+        <tbody>${shown.map(function (r) {
+          return h`<tr key=${r.id} class=${props.cited ? 'hl' : ''}>
+            <td>${r.style}</td><td>${r.category}</td><td>${r.colorway}</td><td>${r.region}</td>
+            <td class="n">$${r.price}</td><td class="n">${r.weeklyUnits.toLocaleString('en-US')}</td>
+            <td class="n">${trendPill(r.trendPct)}</td><td class="n">${coverPill(r.weeksCover)}</td><td class="n">${r.sellThroughPct}%</td></tr>`; })}
+        </tbody></table></div>
+      <p class="note">${shown.length} of ${ROWS.length} rows. Trend compares the last 4 weeks of sales with the prior 4. Invented data.</p>
+    </section>`;
+  }
+
+  function Insights(props) {
+    return h`<section class="panel" aria-labelledby="ins"><h2 id="ins">Insights</h2>
+      ${CARDS.map(function (c) {
+        return h`<button key=${c.id} class=${'card ' + c.severity} aria-pressed=${props.activeId === c.id}
+          onClick=${function () { props.pick(c); }}><b>${c.title}</b><span>${c.detail}</span></button>`; })}
+      <p class="note">Select a card to filter the table to the rows behind it.</p></section>`;
+  }
+
+  function Ask(props) {
+    var s1 = useState(''), q = s1[0], setQ = s1[1];
+    var s2 = useState(null), res = s2[0], setRes = s2[1];
+    var s3 = useState({ busy: false, text: '', err: '' }), ex = s3[0], setEx = s3[1];
+    var s4 = useState(false), canExplain = s4[0], setCan = s4[1];
+    var sampleRef = useRef(null);
+    useEffect(function () {
+      try { if (window.claude && window.claude.use) window.claude.use('sample').then(function (s) { if (s) { sampleRef.current = s; setCan(true); } }, function () {}); } catch (e) {}
+    }, []);
+    function run(text) {
+      setQ(text); setEx({ busy: false, text: '', err: '' });
+      var r = logger.time('ask', function () { return C.answer(text, ROWS); }, { intent: undefined });
+      logger.log('info', 'ask.intent', { intent: r.intent, cited: r.rowIds.length });
+      setRes(r); props.cite(r.rowIds.length ? r.rowIds : null, text, null);
+    }
+    function explain() {
+      var rows = res.rowIds.slice(0, 12).map(function (id) { return ROWS[id - 1]; })
+        .map(function (r) { return { style: r.style, colorway: r.colorway, region: r.region, weeklyUnits: r.weeklyUnits, trendPct: r.trendPct, weeksCover: r.weeksCover }; });
+      var prompt = 'You are helping a merchandiser read a line plan. Use ONLY the facts below. Do not add numbers, causes or recommendations that are not in them.\n' +
+        'Question: ' + q + '\nComputed answer: ' + res.text + '\nSample of cited rows (JSON): ' + JSON.stringify(rows) +
+        '\nWrite two or three plain sentences explaining the answer for a non-technical reader.';
+      setEx({ busy: true, text: '', err: '' });
+      logger.log('info', 'explain.start', {});
+      sampleRef.current(prompt, { cache: false, onText: function (t) { setEx({ busy: true, text: t.text, err: '' }); } })
+        .then(function (o) { logger.log('info', 'explain.done', {}); setEx({ busy: false, text: o.text, err: '' }); })
+        .catch(function (e) { logger.log('warn', 'explain.error', { code: e && e.code }); setEx({ busy: false, text: '', err: 'Claude could not explain this right now.' }); });
+    }
+    return h`<section class="panel" aria-labelledby="askh"><h2 id="askh">Ask the data</h2>
+      <form class="ask" onSubmit=${function (e) { e.preventDefault(); run(q); }}>
+        <input id="askq" aria-label="Question" placeholder="e.g. What is overstocked in the Midwest?" value=${q} onInput=${function (e) { setQ(e.target.value); }} />
+        <button class="btn" type="submit">Ask</button></form>
+      <div class="chips">${SUGGEST.map(function (s) { return h`<button key=${s} class="chip" onClick=${function () { run(s); }}>${s}</button>`; })}</div>
+      ${res ? h`<div class="answer" aria-live="polite">
+        <p>${res.text}</p>
+        ${res.rowIds.length ? h`<p class="basis">Cites ${res.rowIds.length} rows, highlighted in the table. ${res.basis}</p>` : h`<p class="basis">${res.basis || 'No rows cited.'}</p>`}
+        ${canExplain && res.rowIds.length ? h`<button class="btn alt" disabled=${ex.busy} onClick=${explain}>${ex.busy ? 'Explaining…' : 'Explain with Claude'}</button>` : null}
+        ${ex.text ? h`<p style=${{ marginTop: '8px' }}>${ex.text}</p>` : null}
+        ${ex.err ? h`<p class="basis">${ex.err}</p>` : null}
+      </div>` : null}
+      <p class="note">Answers are computed from the table with fixed rules, so every number can be traced to rows. Claude only rewords an answer on request.</p>
+    </section>`;
+  }
+
+  function Status() {
+    var s = useState(0), tick = s[0], setTick = s[1];
+    var m = logger.metrics(), logs = logger.logs();
+    var healthy = EVAL.pass === EVAL.total && m.p95ms < 50;
+    return h`<div class="grid"><div class="stack">
+      <section class="panel"><h2>Service status</h2>
+        <div class="kpis">
+          <div class="kpi"><b>${healthy ? 'Healthy' : 'Degraded'}</b><span>${healthy ? 'All checks pass' : 'Check the failing item below'}</span></div>
+          <div class="kpi"><b>${EVAL.pass}/${EVAL.total}</b><span>Question-box evals passing</span></div>
+          <div class="kpi"><b>${m.p95ms} ms</b><span>p95 answer time (${m.asks} asks)</span></div>
+          <div class="kpi"><b>${ROWS.length}</b><span>Rows loaded</span></div></div>
+        <p class="note">Alert rules: Degraded when any eval fails or p95 answer time reaches 50 ms.</p>
+        <button class="btn alt" onClick=${function () { setTick(tick + 1); }}>Refresh</button></section>
+      <section class="panel"><h2>Evaluation set</h2>
+        <ul class="evals">${EVAL.results.map(function (r, i) { return h`<li key=${i}><span class=${'pill ' + (r.ok ? 'ok' : 'bad')}>${r.ok ? 'pass' : 'fail'}</span><span>${r.q}</span></li>`; })}</ul>
+        <p class="note">Each case recomputes the right answer from the raw rows and checks the numbers and cited rows. The same set runs in Node as part of the test suite.</p></section>
+      </div><div class="stack"><section class="panel"><h2>Structured logs</h2>
+        <div class="log" tabindex="0" role="log" aria-label="Application log">${logs.map(function (l, i) {
+          return h`<div key=${i}>${l.ts}  ${l.level.toUpperCase()}  ${l.event}  ${JSON.stringify(l.meta)}</div>`; })}</div></section></div></div>`;
+  }
+
+  function App() {
+    var t = useState('plan'), tab = t[0], setTab = t[1];
+    var r = useState(''), region = r[0], setRegion = r[1];
+    var c = useState(''), category = c[0], setCategory = c[1];
+    var ci = useState(null), cited = ci[0], setCited = ci[1];
+    var cl = useState(''), label = cl[0], setLabel = cl[1];
+    var ac = useState(null), activeId = ac[0], setActive = ac[1];
+    function cite(ids, lbl, cardId) { setCited(ids); setLabel(lbl || ''); setActive(cardId); if (ids) { setRegion(''); setCategory(''); } }
+    return h`<div class="shell">
+      <header class="top"><div><h1>Product Insights Explorer</h1>
+        <div class="sub">A merchandising line-plan screen with insight cards, cited answers and a status page. <span class="tag">Demo with invented data</span></div></div>
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" aria-selected=${tab === 'plan'} onClick=${function () { setTab('plan'); }}>Line plan</button>
+          <button class="tab" role="tab" aria-selected=${tab === 'status'} onClick=${function () { setTab('status'); }}>Status and tests</button></div></header>
+      ${tab === 'plan' ? h`<main class="grid">
+        <${LinePlan} region=${region} category=${category} setRegion=${setRegion} setCategory=${setCategory}
+          cited=${cited} citedLabel=${label} clear=${function () { cite(null, '', null); }} />
+        <div class="stack"><${Ask} cite=${cite} />
+          <${Insights} activeId=${activeId} pick=${function (card) { cite(card.rowIds, card.title, card.id); }} /></div></main>` : h`<main><${Status} /></main>`}
+    </div>`;
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h`<${App} />`);
+})();
+</script>
+</body>
+</html>
