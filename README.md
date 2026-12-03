@@ -4,6 +4,8 @@ A small merchandising line-plan screen with insight cards, cited answers and a s
 
 **All data is invented. This project is not affiliated with Nike and uses no Nike branding.**
 
+Demo video: [demo.mp4](demo.mp4) (36 seconds)
+
 ## What it does
 
 - **Line plan:** a sortable, filterable table of 22 made-up styles across 2 colorways and 4 regions (176 rows), with weekly units, 4-week trend, weeks of cover and sell-through.
